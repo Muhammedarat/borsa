@@ -21,7 +21,7 @@ function buildItems(data: Prices): { left: Item[]; right: Item[] } {
 
 function PricePill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-[7rem] rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-center sm:min-w-[9rem]">
+    <div className="min-w-[7rem] rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1 text-center sm:min-w-[9rem]">
       <div className="text-[0.6rem] font-semibold tracking-[0.2em] text-neutral-400">{label}</div>
       <div className="text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold tabular-nums">₺{value}</div>
     </div>
@@ -30,7 +30,7 @@ function PricePill({ label, value }: { label: string; value: string }) {
 
 function PriceCard({ item }: { item: Item }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-black px-4 py-3">
+    <div className="flex min-h-0 flex-1 items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-black px-4 py-1.5">
       <span className="truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
       <div className="flex shrink-0 gap-2">
         <PricePill label="ALIŞ" value={item.buy} />
@@ -64,6 +64,31 @@ function Headline({ data }: { data: Prices }) {
   );
 }
 
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const date = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "long",
+    weekday: "long",
+  }).format(now);
+  const time = new Intl.DateTimeFormat("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(now);
+  return (
+    <div className="text-right leading-tight">
+      <div className="text-[clamp(0.85rem,1.5vw,1.3rem)] font-bold">{date}</div>
+      <div className="text-[clamp(0.85rem,1.5vw,1.3rem)] font-bold tabular-nums">{time}</div>
+    </div>
+  );
+}
+
 export default function PriceBoard({ initial }: { initial: Prices | null }) {
   const [data, setData] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -85,10 +110,27 @@ export default function PriceBoard({ initial }: { initial: Prices | null }) {
   const { left, right } = data ? buildItems(data) : { left: [], right: [] };
 
   return (
-    <div className="flex min-h-screen flex-col bg-black font-sans text-white">
-      {/* Dükkan adı */}
-      <header className="border-b border-neutral-800 px-5 py-4 text-center">
-        <h1 className="text-[clamp(1.6rem,3.5vw,3rem)] font-black leading-tight">{SHOP_NAME}</h1>
+    <div className="flex h-screen flex-col overflow-hidden bg-black font-sans text-white">
+      {/* Üst bar */}
+      <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-neutral-800 bg-neutral-900 px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden>
+            <rect x="2" y="2" width="36" height="36" rx="8" fill="none" stroke="white" strokeWidth="3" />
+            <rect x="9" y="20" width="4" height="11" fill="white" />
+            <rect x="16" y="14" width="4" height="17" fill="white" />
+            <rect x="23" y="9" width="4" height="22" fill="white" />
+          </svg>
+          <div className="leading-none">
+            <div className="text-[clamp(0.9rem,1.6vw,1.4rem)] font-black tracking-wide">KUYUMCU</div>
+            <div className="text-[clamp(0.6rem,1vw,0.85rem)] font-semibold tracking-[0.45em] text-neutral-300">
+              PANO
+            </div>
+          </div>
+        </div>
+        <h1 className="text-center text-[clamp(1.6rem,3.5vw,3rem)] font-black leading-tight tracking-wide">
+          {SHOP_NAME}
+        </h1>
+        <Clock />
       </header>
 
       {(failed || data?.stale) && (
@@ -98,15 +140,15 @@ export default function PriceBoard({ initial }: { initial: Prices | null }) {
       )}
 
       {/* Ürün kartları */}
-      <main className="grid flex-1 items-start gap-3 p-4 md:grid-cols-2">
+      <main className="grid min-h-0 flex-1 gap-2 p-3 md:grid-cols-2">
         {data ? (
           <>
-            <div className="flex flex-col gap-3">
+            <div className="flex min-h-0 flex-col gap-2">
               {left.map((it) => (
                 <PriceCard key={it.name} item={it} />
               ))}
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex min-h-0 flex-col gap-2">
               {right.map((it) => (
                 <PriceCard key={it.name} item={it} />
               ))}
