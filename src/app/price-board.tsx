@@ -8,11 +8,11 @@ const SHOP_NAME = "Payas Nur Kuyumculuk"; // Üstteki dükkan adı
 const YENILEME_SN = 5; // Ekran kaç saniyede bir yeni fiyat çeker
 /* ========================================= */
 
-type Item = { name: string; buy: string; sell: string };
+type Item = { name: string; buy: string; sell: string; dir: "up" | "down" | "flat" };
 
 function buildItems(data: Prices): { left: Item[]; right: Item[] } {
   // Akıştaki sırayla: ilk 9 ürün solda, kalanı sağda
-  const toItem = (r: Row): Item => ({ name: r.name, buy: r.buy, sell: r.sell });
+  const toItem = (r: Row): Item => ({ name: r.name, buy: r.buy, sell: r.sell, dir: r.dir });
   return {
     left: data.gold.slice(0, 9).map(toItem),
     right: data.gold.slice(9).map(toItem),
@@ -31,12 +31,60 @@ function PricePill({ label, value }: { label: string; value: string }) {
 function PriceCard({ item }: { item: Item }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-black px-4 py-3">
-      <span className="truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          className={
+            item.dir === "up"
+              ? "text-green-500"
+              : item.dir === "down"
+                ? "text-red-500"
+                : "text-neutral-500"
+          }
+        >
+          {item.dir === "up" ? "▲" : item.dir === "down" ? "▼" : "•"}
+        </span>
+        <span className="truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
+      </span>
       <div className="flex shrink-0 gap-2">
         <PricePill label="ALIŞ" value={item.buy} />
         <PricePill label="SATIŞ" value={item.sell} />
       </div>
     </div>
+  );
+}
+
+function Headline({ data }: { data: Prices }) {
+  const welcome = `PAYAS NUR KUYUMCULUĞA HOŞ GELDİNİZ. TAVSİYE EDİLEN SATIŞ TUTARLARI`;
+  const prices = data.gold.map((r) => (
+    <span key={r.id} className="mx-5">
+      {r.name}: {r.buy} - {r.sell}{" "}
+      <span
+        className={
+          r.dir === "up"
+            ? "text-green-500"
+            : r.dir === "down"
+              ? "text-red-500"
+              : "text-neutral-500"
+        }
+      >
+        {r.dir === "up" ? "▲" : r.dir === "down" ? "▼" : "•"}
+      </span>
+    </span>
+  ));
+
+  return (
+    <footer className="overflow-hidden border-t border-neutral-800 bg-black py-2.5">
+      <div className="animate-marquee flex w-max items-center whitespace-nowrap text-[clamp(0.95rem,1.8vw,1.6rem)] font-bold">
+        <span className="flex items-center">
+          <span className="mx-5">{welcome}</span>
+          {prices}
+        </span>
+        <span className="flex items-center" aria-hidden>
+          <span className="mx-5">{welcome}</span>
+          {prices}
+        </span>
+      </div>
+    </footer>
   );
 }
 
@@ -94,6 +142,8 @@ export default function PriceBoard({ initial }: { initial: Prices | null }) {
           </p>
         )}
       </main>
+
+      {data && <Headline data={data} />}
     </div>
   );
 }

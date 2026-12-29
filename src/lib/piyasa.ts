@@ -4,6 +4,8 @@ export type Row = {
   buy: string;
   sell: string;
   change: number | null;
+  /** Son fiyata göre yön: yükseliş / düşüş / değişmedi */
+  dir: "up" | "down" | "flat";
 };
 
 export type Prices = {
@@ -48,6 +50,9 @@ const GRAMS: Record<string, number> = {
   "100GR24K": 100,
 };
 
+/** Bir önceki mesajdaki satış fiyatları (yön hesabı için) */
+const prevAsk = new Map<string, number>();
+
 /** Şahap Kuyumcu fiyat ekranındaki tablo: ham kodlar, makas yalnızca altınlara uygulanır */
 function mapGold(items: WsItem[]): Row[] {
   return items
@@ -55,12 +60,16 @@ function mapGold(items: WsItem[]): Row[] {
     .map((x) => {
       const grams = GRAMS[x.Code] ?? 0; // GUMUS listede yok -> makas uygulanmaz
       const makas = MAKAS_TL * grams;
+      const prev = prevAsk.get(x.Code);
+      const dir = prev === undefined || x.Ask === prev ? "flat" : x.Ask > prev ? "up" : "down";
+      prevAsk.set(x.Code, x.Ask);
       return {
         id: x.Code,
         name: x.Code,
         buy: fmt(x.Bid - makas),
         sell: fmt(x.Ask + makas),
         change: null,
+        dir,
       };
     });
 }
