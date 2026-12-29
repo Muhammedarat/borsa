@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Payas Nur Kuyumculuk | Altın Fiyatları",
-  description: "Güncel alış ve satış fiyatları.",
+  title: "Sarraf Kuyumculuk | Altın Fiyatları",
+  description: "Habertürk kaynaklı güncel alış ve satış fiyatları.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -21,7 +21,7 @@ function buildItems(data: Prices): { left: Item[]; right: Item[] } {
 
 function PricePill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-[7rem] rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1 text-center sm:min-w-[9rem]">
+    <div className="w-[9rem] shrink-0 rounded-lg border border-neutral-700 bg-neutral-900 px-2 py-1 text-center">
       <div className="text-[0.6rem] font-semibold tracking-[0.2em] text-neutral-400">{label}</div>
       <div className="text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold tabular-nums">₺{value}</div>
     </div>
@@ -30,12 +30,10 @@ function PricePill({ label, value }: { label: string; value: string }) {
 
 function PriceCard({ item }: { item: Item }) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-black px-4 py-1.5">
-      <span className="truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
-      <div className="flex shrink-0 gap-2">
-        <PricePill label="ALIŞ" value={item.buy} />
-        <PricePill label="SATIŞ" value={item.sell} />
-      </div>
+    <div className="flex min-h-0 flex-1 items-center gap-2 rounded-xl border border-neutral-800 bg-black px-4 py-1.5">
+      <span className="min-w-0 flex-1 truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
+      <PricePill label="ALIŞ" value={item.buy} />
+      <PricePill label="SATIŞ" value={item.sell} />
     </div>
   );
 }
