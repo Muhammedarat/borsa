@@ -7,100 +7,126 @@ export type Row = {
 };
 
 export type Prices = {
-  currency: Row[];
   gold: Row[];
   updatedAt: string;
-  /** true: Bloomberg HT'ye ulaşılamadı, son başarılı veri gösteriliyor */
+  /** true: veri alınamadı, son başarılı veri gösteriliyor */
   stale: boolean;
 };
 
-const BASE = "https://www.bloomberght.com";
-const CACHE_MS = 60_000;
+/* ====== Buradan değiştirebilirsiniz ====== */
+const MAKAS_TL = 50; // Gram başına makas: alıştan düşülür, satışa eklenir (sadece altınlar)
+/* ========================================= */
 
-let cache: { data: Prices; at: number } | null = null;
+const WS_URL = "wss://sslsocket.aifanet.com/5.250.255.173/14002";
 
-function text(html: string) {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+let goldCache: { rows: Row[]; at: number } | null = null;
+let wsConnected = false;
+
+function fmt(n: number): string {
+  return n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function toNum(s: string): number | null {
-  const n = parseFloat(s.replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
+type WsItem = { Code: string; Category: string; Bid: number; Ask: number };
 
-/** "Serbest Piyasada Altın" tablosunu okur (alış / satış / % sütunları) */
-function parseGoldTable(html: string): Row[] {
-  const table = (html.match(/<table[\s\S]*?<\/table>/g) ?? []).find((t) =>
-    t.includes("Serbest Piyasada Altın"),
-  );
-  if (!table) return [];
+/** Ürünlerin gram karşılıkları (makas hesabı için) */
+const GRAMS: Record<string, number> = {
+  GAUTRY: 1,
+  CEYREK: 1.6,
+  YARIM: 3.2,
+  TUM: 7.2,
+  ATA: 7.2,
+  "2.5'LUKTL": 18,
+  "35LIKLIRATL": 35,
+  "ATA5'LITL": 36,
+  "1GR22K": 1,
+  "1GR24K": 1,
+  "2.5GR24K": 2.5,
+  "5GR24K": 5,
+  "10GR24K": 10,
+  "20GR24K": 20,
+  "50GR24K": 50,
+  "100GR24K": 100,
+};
 
-  const rows: Row[] = [];
-  for (const [, id, body] of table.matchAll(
-    /<tr class="[^"]*security-([^"]+)"[^>]*>([\s\S]*?)<\/tr>/g,
-  )) {
-    const name = body.match(/<div class="font-bold">([\s\S]*?)<\/div>/)?.[1];
-    const buy = body.match(/<span class="[^"]*\bbid\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
-    const sell = body.match(/<span class="[^"]*\bask\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
-    if (!name || !buy || !sell) continue;
-
-    const rawChange = body.match(/<span class="[^"]*\bpercentChange\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
-
-    rows.push({
-      id,
-      name: text(name),
-      buy: text(buy),
-      sell: text(sell),
-      change: rawChange ? toNum(text(rawChange)) : null,
+/** Şahap Kuyumcu fiyat ekranındaki tablo: ham kodlar, makas yalnızca altınlara uygulanır */
+function mapGold(items: WsItem[]): Row[] {
+  return items
+    .filter((x) => x.Code && Number.isFinite(x.Bid) && Number.isFinite(x.Ask))
+    .map((x) => {
+      const grams = GRAMS[x.Code] ?? 0; // GUMUS listede yok -> makas uygulanmaz
+      const makas = MAKAS_TL * grams;
+      return {
+        id: x.Code,
+        name: x.Code,
+        buy: fmt(x.Bid - makas),
+        sell: fmt(x.Ask + makas),
+        change: null,
+      };
     });
-  }
-  return rows;
 }
 
-/** Döviz sayfasındaki özet tablodan alış / satış okur */
-function parseFxSummary(html: string): { buy: string; sell: string } | null {
-  const table = (html.match(/<table[\s\S]*?<\/table>/g) ?? [])[0];
-  if (!table) return null;
-  const buy = table.match(/<span class="[^"]*\bbid\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
-  const sell = table.match(/<span class="[^"]*\bask\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
-  if (!buy || !sell) return null;
-  return { buy: text(buy), sell: text(sell) };
+/** WebSocket bağlantısını açık tutar; her mesajda önbelleği günceller (anlık veri) */
+function ensureSocket() {
+  if (wsConnected) return;
+  wsConnected = true;
+  const ws = new WebSocket(WS_URL);
+  ws.onmessage = (e) => {
+    try {
+      const rows = mapGold(JSON.parse(String(e.data)));
+      if (rows.length) goldCache = { rows, at: Date.now() };
+    } catch {
+      /* bozuk mesajı atla */
+    }
+  };
+  ws.onclose = () => {
+    wsConnected = false;
+    setTimeout(ensureSocket, 5_000);
+  };
+  ws.onerror = () => ws.close();
 }
 
-async function fetchHtml(path: string) {
-  const res = await fetch(`${BASE}/${path}`, {
-    cache: "no-store",
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; KuyumcuPano/1.0)" },
-    signal: AbortSignal.timeout(10_000),
+/** İlk bağlantıda tek seferlik okuma (yedek) */
+function fetchGoldOnce(): Promise<Row[]> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(WS_URL);
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new Error("WebSocket zaman aşımı"));
+    }, 8_000);
+    ws.onmessage = (e) => {
+      clearTimeout(timer);
+      try {
+        const rows = mapGold(JSON.parse(String(e.data)));
+        ws.close();
+        if (rows.length) resolve(rows);
+        else reject(new Error("Altın verisi boş geldi"));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    ws.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("WebSocket bağlantı hatası"));
+    };
   });
-  if (!res.ok) throw new Error(`Bloomberg HT ${path}: ${res.status}`);
-  return res.text();
 }
 
 export async function getPrices(): Promise<Prices | null> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.data;
+  ensureSocket();
 
-  try {
-    const [goldHtml, usdHtml, eurHtml] = await Promise.all([
-      fetchHtml("altin/gram-altin"),
-      fetchHtml("doviz/dolar"),
-      fetchHtml("doviz/euro"),
-    ]);
-
-    const gold = parseGoldTable(goldHtml);
-    if (!gold.length) throw new Error("Altın tablosu okunamadı");
-
-    const currency: Row[] = [];
-    const usd = parseFxSummary(usdHtml);
-    if (usd) currency.push({ id: "dolar", name: "DOLAR", ...usd, change: null });
-    const eur = parseFxSummary(eurHtml);
-    if (eur) currency.push({ id: "euro", name: "EURO", ...eur, change: null });
-
-    const data = { currency, gold, updatedAt: new Date().toISOString(), stale: false };
-    cache = { data, at: Date.now() };
-    return data;
-  } catch (error) {
-    console.error(error);
-    return cache ? { ...cache.data, stale: true } : null;
+  if (!goldCache) {
+    try {
+      goldCache = { rows: await fetchGoldOnce(), at: Date.now() };
+    } catch (error) {
+      console.error(error);
+    }
   }
+
+  if (!goldCache) return null;
+
+  return {
+    gold: goldCache.rows,
+    updatedAt: new Date(goldCache.at).toISOString(),
+    stale: Date.now() - goldCache.at > 30_000,
+  };
 }

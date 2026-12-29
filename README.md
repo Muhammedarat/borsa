@@ -51,7 +51,6 @@ pm2 save
 `src/app/price-board.tsx` dosyasının en üstünde:
 
 - `SHOP_NAME` — üstteki dükkan adı
-- `KART_ORAN` — kredi kartı farkı (0.05 = %5)
 - `YENILEME_SN` — verilerin kaç saniyede bir yenileneceği
 
 ## Not
