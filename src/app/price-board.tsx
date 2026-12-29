@@ -21,9 +21,9 @@ function buildItems(data: Prices): { left: Item[]; right: Item[] } {
 
 function PricePill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="w-[9rem] shrink-0 rounded-lg border border-neutral-700 bg-neutral-900 px-2 py-1 text-center">
+    <div className="w-[clamp(8rem,12vw,15rem)] shrink-0 rounded-lg border border-neutral-700 bg-neutral-900 px-2 py-1 text-center">
       <div className="text-[0.6rem] font-semibold tracking-[0.2em] text-neutral-400">{label}</div>
-      <div className="text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold tabular-nums">₺{value}</div>
+      <div className="whitespace-nowrap text-[clamp(0.85rem,1.4vw,1.3rem)] font-bold tabular-nums">₺{value}</div>
     </div>
   );
 }
