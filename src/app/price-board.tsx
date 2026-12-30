@@ -40,14 +40,12 @@ function PriceCard({ item }: { item: Item }) {
   return (
     <div className="flex min-h-0 flex-1 items-center gap-2 rounded-xl border border-neutral-800 bg-black px-4 py-1.5">
       <span className="min-w-0 flex-1 truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
-      {item.pct !== 0 && (
-        <span
-          key={item.pct}
-          className={`animate-pct-pop inline-block shrink-0 text-[clamp(0.75rem,1.2vw,1.1rem)] font-bold tabular-nums ${pctColor(item.pct)}`}
-        >
-          %{fmtPct(item.pct)}
-        </span>
-      )}
+      <span
+        key={item.pct}
+        className={`animate-pct-pop inline-block shrink-0 text-[clamp(0.75rem,1.2vw,1.1rem)] font-bold tabular-nums ${pctColor(item.pct)}`}
+      >
+        %{fmtPct(item.pct)}
+      </span>
       <PricePill label="ALIŞ" value={item.buy} />
       <PricePill label="SATIŞ" value={item.sell} />
     </div>
@@ -58,12 +56,10 @@ function Headline({ data }: { data: Prices }) {
   const welcome = `PAYAS NUR KUYUMCULUĞA HOŞ GELDİNİZ. TAVSİYE EDİLEN SATIŞ TUTARLARI`;
   const prices = data.gold.map((r) => (
     <span key={r.id} className="mx-5">
-      {r.name}: {r.buy} - {r.sell}
-      {r.pct !== 0 && (
-        <span key={r.pct} className={`animate-pct-pop ml-2 inline-block ${pctColor(r.pct)}`}>
-          %{fmtPct(r.pct)}
-        </span>
-      )}
+      {r.name}: {r.buy} - {r.sell}{" "}
+      <span key={r.pct} className={`animate-pct-pop inline-block ${pctColor(r.pct)}`}>
+        %{fmtPct(r.pct)}
+      </span>
     </span>
   ));
 
