@@ -50,29 +50,27 @@ const GRAMS: Record<string, number> = {
   "100GR24K": 100,
 };
 
-/** Gram altın (GAUTRY) oturum başı fiyatı: yüzde tüm ürünlerde altına göre hesaplanır */
-let anchorGold: number | null = null;
-let goldPct = 0;
+/** Oturum başı satış fiyatları (makas dahil): kaynak site dalgalanmayı ürün bazında ilk fiyata göre hesaplar */
+const anchorSell = new Map<string, number>();
 
 /** Şahap Kuyumcu fiyat ekranındaki tablo: ham kodlar, makas yalnızca altınlara uygulanır */
 function mapGold(items: WsItem[]): Row[] {
-  const gautry = items.find((x) => x.Code === "GAUTRY" && Number.isFinite(x.Ask));
-  if (gautry) {
-    if (anchorGold === null) anchorGold = gautry.Ask;
-    goldPct = +((1 - anchorGold / gautry.Ask) * 100).toFixed(2);
-  }
   return items
     .filter((x) => x.Code && Number.isFinite(x.Bid) && Number.isFinite(x.Ask))
     .map((x) => {
       const grams = GRAMS[x.Code] ?? 0; // GUMUS listede yok -> makas uygulanmaz
       const makas = MAKAS_TL * grams;
+      const sell = x.Ask + makas;
+      if (!anchorSell.has(x.Code)) anchorSell.set(x.Code, sell);
+      const anchor = anchorSell.get(x.Code)!;
+      const pct = +((1 - anchor / sell) * 100).toFixed(2);
       return {
         id: x.Code,
         name: x.Code,
         buy: fmt(x.Bid - makas),
-        sell: fmt(x.Ask + makas),
+        sell: fmt(sell),
         change: null,
-        pct: goldPct,
+        pct,
       };
     });
 }
