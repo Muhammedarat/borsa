@@ -4,6 +4,8 @@ export type Row = {
   buy: string;
   sell: string;
   change: number | null;
+  /** Kaynak sitedeki gibi: oturum başı fiyata göre yüzde değişim (makas dahil satıştan) */
+  pct: number;
 };
 
 export type Prices = {
@@ -48,8 +50,17 @@ const GRAMS: Record<string, number> = {
   "100GR24K": 100,
 };
 
+/** Gram altın (GAUTRY) oturum başı fiyatı: yüzde tüm ürünlerde altına göre hesaplanır */
+let anchorGold: number | null = null;
+let goldPct = 0;
+
 /** Şahap Kuyumcu fiyat ekranındaki tablo: ham kodlar, makas yalnızca altınlara uygulanır */
 function mapGold(items: WsItem[]): Row[] {
+  const gautry = items.find((x) => x.Code === "GAUTRY" && Number.isFinite(x.Ask));
+  if (gautry) {
+    if (anchorGold === null) anchorGold = gautry.Ask;
+    goldPct = +((1 - anchorGold / gautry.Ask) * 100).toFixed(2);
+  }
   return items
     .filter((x) => x.Code && Number.isFinite(x.Bid) && Number.isFinite(x.Ask))
     .map((x) => {
@@ -61,6 +72,7 @@ function mapGold(items: WsItem[]): Row[] {
         buy: fmt(x.Bid - makas),
         sell: fmt(x.Ask + makas),
         change: null,
+        pct: goldPct,
       };
     });
 }

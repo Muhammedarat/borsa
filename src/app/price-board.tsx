@@ -8,11 +8,19 @@ const SHOP_NAME = "Payas Nur Kuyumculuk"; // Üstteki dükkan adı
 const YENILEME_SN = 5; // Ekran kaç saniyede bir yeni fiyat çeker
 /* ========================================= */
 
-type Item = { name: string; buy: string; sell: string };
+type Item = { name: string; buy: string; sell: string; pct: number };
+
+function fmtPct(n: number): string {
+  return n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function pctColor(pct: number): string {
+  return pct > 0 ? "text-green-500" : pct < 0 ? "text-red-500" : "text-neutral-500";
+}
 
 function buildItems(data: Prices): { left: Item[]; right: Item[] } {
   // Akıştaki sırayla: ilk 9 ürün solda, kalanı sağda
-  const toItem = (r: Row): Item => ({ name: r.name, buy: r.buy, sell: r.sell });
+  const toItem = (r: Row): Item => ({ name: r.name, buy: r.buy, sell: r.sell, pct: r.pct });
   return {
     left: data.gold.slice(0, 9).map(toItem),
     right: data.gold.slice(9).map(toItem),
@@ -32,6 +40,14 @@ function PriceCard({ item }: { item: Item }) {
   return (
     <div className="flex min-h-0 flex-1 items-center gap-2 rounded-xl border border-neutral-800 bg-black px-4 py-1.5">
       <span className="min-w-0 flex-1 truncate text-[clamp(0.9rem,1.5vw,1.4rem)] font-bold">{item.name}</span>
+      {item.pct !== 0 && (
+        <span
+          key={item.pct}
+          className={`animate-pct-pop inline-block shrink-0 text-[clamp(0.75rem,1.2vw,1.1rem)] font-bold tabular-nums ${pctColor(item.pct)}`}
+        >
+          %{fmtPct(item.pct)}
+        </span>
+      )}
       <PricePill label="ALIŞ" value={item.buy} />
       <PricePill label="SATIŞ" value={item.sell} />
     </div>
@@ -43,6 +59,11 @@ function Headline({ data }: { data: Prices }) {
   const prices = data.gold.map((r) => (
     <span key={r.id} className="mx-5">
       {r.name}: {r.buy} - {r.sell}
+      {r.pct !== 0 && (
+        <span key={r.pct} className={`animate-pct-pop ml-2 inline-block ${pctColor(r.pct)}`}>
+          %{fmtPct(r.pct)}
+        </span>
+      )}
     </span>
   ));
 

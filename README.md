@@ -1,7 +1,7 @@
-# Sarraf Kuyumculuk — Altın Fiyat Panosu
+# Payas Nur Kuyumculuk — Altın Fiyat Panosu
 
-Bloomberg HT'den otomatik çekilen altın ve döviz fiyatlarını gösteren, TV'de tam ekran
-çalışmaya uygun pano uygulaması. Veriler 60 saniyede bir yenilenir, elle giriş gerekmez.
+Şahap Kuyumcu'nun canlı fiyat akışından (WebSocket) otomatik çekilen altın fiyatlarını
+gösteren, TV'de tam ekran çalışmaya uygun pano uygulaması. Fiyatlar anlıktır; elle giriş gerekmez.
 
 ## Bilgisayarınızda çalıştırma
 
@@ -48,12 +48,12 @@ pm2 save
 
 ## Ayarlar
 
-`src/app/price-board.tsx` dosyasının en üstünde:
-
-- `SHOP_NAME` — üstteki dükkan adı
-- `YENILEME_SN` — verilerin kaç saniyede bir yenileneceği
+- `src/app/price-board.tsx` — `SHOP_NAME` (dükkan adı), `YENILEME_SN` (ekranın kaç
+  saniyede bir yeni fiyat çekeceği)
+- `src/lib/piyasa.ts` — `MAKAS_TL` (gram başına makas: alıştan düşülür, satışa eklenir;
+  yalnızca altın ürünlerine uygulanır)
 
 ## Not
 
-Fiyatlar Bloomberg HT'nin sayfalarından okunur; resmi bir veri akışı değildir.
-Sayfa yapısı değişirse çekme işlemi güncellenmelidir.
+Fiyatlar, Şahap Kuyumcu'nun fiyat ekranının kullandığı canlı veri akışından okunur;
+resmi bir açık API değildir. Akış adresi veya yapısı değişirse güncellenmelidir.
